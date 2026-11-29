@@ -1,7 +1,7 @@
 import { html, $, $$, escapeHtml, icons, toast } from '../utils/dom.js';
 import { state, savePrefs, resetSession } from '../state.js';
 import { POSE_SETS, CATEGORIES, getPoseSet, FREE_MIN, FREE_MAX } from '../data/poses.js';
-import { FILTERS, applyPreview } from '../render/filters.js';
+import { applyPreview } from '../render/filters.js';
 import {
   startCamera,
   stopCamera,
@@ -11,10 +11,12 @@ import {
   setZoom,
   currentZoom,
   hasWideZoom,
+  captureFrame,
 } from '../camera/camera.js';
 import { boothWindowHtml, attachStream, setWindowMessage, setView, bindZoom } from '../ui/boothWindow.js';
 import { canRecord } from '../utils/device.js';
 import { renderFlashButton, flashKind } from '../ui/flash.js';
+import { filterGridHtml, paintFilterThumbs, markFilter } from '../ui/filterGrid.js';
 
 export function mountSetup(root, { go }) {
   resetSession();
@@ -41,11 +43,7 @@ export function mountSetup(root, { go }) {
         <div class="setup__panel">
           <div class="field">
             <span class="label">Filter</span>
-            <div class="chips" id="filters" role="group" aria-label="Filter">
-              ${FILTERS.map(
-                (f) => `<button class="chip" data-filter="${f.id}" aria-pressed="${f.id === state.filter}">${escapeHtml(f.name)}</button>`,
-              ).join('')}
-            </div>
+            ${filterGridHtml(state.filter)}
           </div>
 
           <div class="field">
@@ -55,23 +53,20 @@ export function mountSetup(root, { go }) {
               <button class="tab" role="tab" data-mode="free" aria-selected="${isFree}">No poses</button>
             </div>
             <div class="posed" id="posed" ${isFree ? 'hidden' : ''}>
-              <div class="tabs" id="cats" role="tablist" aria-label="Pose categories">
-                ${CATEGORIES.map(
-                  (c) => `<button class="tab" role="tab" data-cat="${c.id}" aria-selected="${c.id === posedSet.category}">${escapeHtml(c.name)}</button>`,
-                ).join('')}
-              </div>
-              <div class="sets" id="sets" role="radiogroup" aria-label="Pose set">
-                ${POSE_SETS.filter((s) => !s.free)
-                  .map(
-                    (s) => `
-                  <button class="set" role="radio" data-set="${s.id}" data-cat="${s.category}" aria-checked="${s.id === state.poseSet}" ${s.category === posedSet.category ? '' : 'hidden'}>
-                    <span class="set__name">${escapeHtml(s.name)}</span>
-                    <span class="set__meta">${escapeHtml(s.description)}</span>
-                    <span class="script set__first">${escapeHtml(s.poses[0].title)}…</span>
-                  </button>`,
-                  )
-                  .join('')}
-              </div>
+              <label class="select">
+                <span class="sr-only">Pose set</span>
+                <select id="set-select">
+                  ${CATEGORIES.map(
+                    (c) => `
+                    <optgroup label="${escapeHtml(c.name)}">
+                      ${POSE_SETS.filter((s) => s.category === c.id && !s.free)
+                        .map((s) => `<option value="${s.id}" ${s.id === posedSet.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`)
+                        .join('')}
+                    </optgroup>`,
+                  ).join('')}
+                </select>
+              </label>
+              <div class="set-preview" id="set-preview" aria-live="polite"></div>
             </div>
             <div class="count" id="free-count" ${isFree ? '' : 'hidden'}>
               <span>How many photos? <small>no pose prompts, just shoot</small></span>
@@ -122,6 +117,7 @@ export function mountSetup(root, { go }) {
     applyPreview($('.window__feed', root), fx, state.filter);
     setView(win, { zoom: currentZoom(), mirror: mirrored(), zoomAvailable: hasWideZoom() });
     renderFlashButton(win, state.flash);
+    paintThumbs();
   };
   refreshPreview();
 
@@ -175,23 +171,20 @@ export function mountSetup(root, { go }) {
     }
   }
 
-  // Filter chips
+  // Filter cards, each showing a small live preview of the camera through that filter
   $('#filters', root).addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-filter]');
-    if (!chip) return;
-    state.filter = chip.dataset.filter;
-    $$('[data-filter]', root).forEach((c) => c.setAttribute('aria-pressed', c === chip));
+    const card = e.target.closest('[data-filter]');
+    if (!card) return;
+    state.filter = card.dataset.filter;
+    markFilter(root, state.filter);
     refreshPreview();
     savePrefs();
   });
-
-  // Pose categories (tabs): show only that category's sets
-  $('#cats', root).addEventListener('click', (e) => {
-    const tab = e.target.closest('[data-cat]');
-    if (!tab) return;
-    $$('[data-cat].tab', root).forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-    $$('.set', root).forEach((s) => (s.hidden = s.dataset.cat !== tab.dataset.cat));
-  });
+  function paintThumbs() {
+    if (!video.videoWidth || document.hidden) return;
+    paintFilterThumbs(root, captureFrame(video, { width: 160, mirror: mirrored() }));
+  }
+  const thumbTimer = setInterval(paintThumbs, 1500);
 
   // With poses / No poses
   $('#mode', root).addEventListener('click', (e) => {
@@ -201,19 +194,25 @@ export function mountSetup(root, { go }) {
     state.poseSet = free ? 'free' : getPoseSet(state.lastSet).id;
     $$('[data-mode]', root).forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
     $('#posed', root).hidden = free;
-    $$('[data-set]', root).forEach((c) => c.setAttribute('aria-checked', String(c.dataset.set === state.poseSet)));
     savePrefs();
     refreshCount();
   });
 
-  // Pose sets
-  $('#sets', root).addEventListener('click', (e) => {
-    const card = e.target.closest('[data-set]');
-    if (!card) return;
-    state.poseSet = state.lastSet = card.dataset.set;
-    $$('[data-set]', root).forEach((c) => c.setAttribute('aria-checked', c === card));
+  // Pose set dropdown, with a preview of the chosen set under it
+  const setSelect = $('#set-select', root);
+  const setPreview = $('#set-preview', root);
+  const showSetPreview = () => {
+    const s = getPoseSet(setSelect.value);
+    setPreview.innerHTML = `
+      <span class="set-preview__meta">${escapeHtml(s.description)}</span>
+      <span class="script set-preview__first">${escapeHtml(s.poses[0].title)}…</span>`;
+  };
+  setSelect.addEventListener('change', () => {
+    state.poseSet = state.lastSet = setSelect.value;
     savePrefs();
+    showSetPreview();
   });
+  showSetPreview();
 
   // Free Shoot: pick how many photos
   const countBox = $('#free-count', root);
@@ -282,6 +281,7 @@ export function mountSetup(root, { go }) {
   }
 
   return () => {
+    clearInterval(thumbTimer);
     video.srcObject = null;
   };
 }

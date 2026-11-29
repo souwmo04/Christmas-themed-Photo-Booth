@@ -1,7 +1,8 @@
 import { html, $, $$, icons, escapeHtml, toast } from '../utils/dom.js';
 import { state, savePrefs } from '../state.js';
 import { getPoseSet } from '../data/poses.js';
-import { FILTERS, filteredCopy } from '../render/filters.js';
+import { filteredCopy } from '../render/filters.js';
+import { filterGridHtml, paintFilterThumbs, markFilter } from '../ui/filterGrid.js';
 import { BORDERS, renderStrips, combineStrips } from '../render/strip.js';
 import { STICKERS } from '../render/stickers.js';
 import { renderOverlayVideo } from '../render/overlayVideo.js';
@@ -64,11 +65,7 @@ export function mountResult(root, { go }) {
 
           <div class="field">
             <span class="label">Filter</span>
-            <div class="chips" id="filters">
-              ${FILTERS.map(
-                (f) => `<button class="chip" data-filter="${f.id}" aria-pressed="${f.id === state.filter}">${escapeHtml(f.name)}</button>`,
-              ).join('')}
-            </div>
+            ${filterGridHtml(state.filter)}
           </div>
 
           <div class="field">
@@ -260,10 +257,10 @@ export function mountResult(root, { go }) {
 
   // ---- Edits ----
   $('#filters', root).addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-filter]');
-    if (!chip) return;
-    state.filter = chip.dataset.filter;
-    $$('[data-filter]', root).forEach((c) => c.setAttribute('aria-pressed', c === chip));
+    const card = e.target.closest('[data-filter]');
+    if (!card) return;
+    state.filter = card.dataset.filter;
+    markFilter(root, state.filter);
     savePrefs();
     rerender();
   });
@@ -311,6 +308,9 @@ export function mountResult(root, { go }) {
 
   $('#again', root).addEventListener('click', () => go('setup'));
   $('#home', root).addEventListener('click', () => go('welcome'));
+
+  // Filter cards preview the first photo.
+  paintFilterThumbs(root, shots[0]);
 
   rerender();
 

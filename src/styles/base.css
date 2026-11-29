@@ -343,3 +343,83 @@ h3 {
     display: none;
   }
 }
+
+/* ---------- Filter cards (5 per row, each with a preview) ---------- */
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.fcard {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  padding: 4px 4px 6px;
+  border-radius: 12px;
+  background: rgba(251, 245, 236, 0.06);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--cream);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  transition:
+    transform 0.12s ease,
+    background 0.15s;
+  touch-action: manipulation;
+}
+.fcard:hover {
+  background: rgba(251, 245, 236, 0.12);
+}
+.fcard:active {
+  transform: scale(0.96);
+}
+.fcard__thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: #2a1d24;
+  display: block;
+}
+.fcard__name {
+  font: 500 12px/1.15 var(--font-ui);
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fcard[aria-pressed='true'] {
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+@media (max-width: 420px) {
+  .filter-grid {
+    gap: 6px;
+  }
+  .fcard {
+    padding: 3px 3px 5px;
+    border-radius: 10px;
+  }
+  .fcard__name {
+    font-size: 10px;
+    letter-spacing: -0.01em;
+    white-space: normal;
+    overflow: visible;
+    min-height: 2.3em;
+    display: flex;
+    align-items: center;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

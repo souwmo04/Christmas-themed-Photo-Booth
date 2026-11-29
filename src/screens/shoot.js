@@ -56,18 +56,20 @@ export function mountShoot(root, { go }) {
         </div>
       </div>
 
-      <div class="shoot__pose">
-        <span class="label" id="pose-num">${word} 1</span>
-        <p class="shoot__instruction" id="instruction"></p>
-      </div>
+      <div class="shoot__side">
+        <div class="shoot__pose">
+          <span class="label" id="pose-num">${word} 1</span>
+          <p class="shoot__instruction" id="instruction"></p>
+        </div>
 
-      <div class="thumbs" id="thumbs" style="--n:${cols}">
-        ${poses.map((_, i) => `<div class="thumb" data-i="${i}"><span>${i + 1}</span></div>`).join('')}
-      </div>
+        <div class="thumbs" id="thumbs" style="--n:${cols}">
+          ${poses.map((_, i) => `<div class="thumb" data-i="${i}"><span>${i + 1}</span></div>`).join('')}
+        </div>
 
-      <div class="shoot__controls">
-        <button class="btn btn--ghost" id="retake" disabled>${icons.retake} Retake last</button>
-        <button class="btn btn--primary" id="go">Start</button>
+        <div class="shoot__controls">
+          <button class="btn btn--ghost" id="retake" disabled>${icons.retake} Retake last</button>
+          <button class="btn btn--primary" id="go">Start</button>
+        </div>
       </div>
     </section>
   `);
