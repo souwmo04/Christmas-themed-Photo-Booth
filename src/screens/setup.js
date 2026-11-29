@@ -18,6 +18,9 @@ import { renderFlashButton, flashKind } from '../ui/flash.js';
 
 export function mountSetup(root, { go }) {
   resetSession();
+  const isFree = state.poseSet === 'free';
+  // The pose set to show when "With poses" is on (the last one picked).
+  const posedSet = getPoseSet(isFree ? state.lastSet : state.poseSet);
 
   root.append(html`
     <section class="screen setup">
@@ -47,23 +50,31 @@ export function mountSetup(root, { go }) {
 
           <div class="field">
             <span class="label">Poses</span>
-            <div class="tabs" id="cats" role="tablist" aria-label="Pose categories">
-              ${CATEGORIES.map(
-                (c) => `<button class="tab" role="tab" data-cat="${c.id}" aria-selected="${c.id === getPoseSet(state.poseSet).category}">${escapeHtml(c.name)}</button>`,
-              ).join('')}
+            <div class="tabs tabs--mode" id="mode" role="tablist" aria-label="Pose prompts">
+              <button class="tab" role="tab" data-mode="posed" aria-selected="${!isFree}">With poses</button>
+              <button class="tab" role="tab" data-mode="free" aria-selected="${isFree}">No poses</button>
             </div>
-            <div class="sets" id="sets" role="radiogroup" aria-label="Pose set">
-              ${POSE_SETS.map(
-                (s) => `
-                <button class="set" role="radio" data-set="${s.id}" data-cat="${s.category}" aria-checked="${s.id === state.poseSet}" ${s.category === getPoseSet(state.poseSet).category ? '' : 'hidden'}>
-                  <span class="set__name">${escapeHtml(s.name)}</span>
-                  <span class="set__meta">${escapeHtml(s.description)}</span>
-                  <span class="script set__first">${s.free ? 'strike any pose you like' : `${escapeHtml(s.poses[0].title)}…`}</span>
-                </button>`,
-              ).join('')}
+            <div class="posed" id="posed" ${isFree ? 'hidden' : ''}>
+              <div class="tabs" id="cats" role="tablist" aria-label="Pose categories">
+                ${CATEGORIES.map(
+                  (c) => `<button class="tab" role="tab" data-cat="${c.id}" aria-selected="${c.id === posedSet.category}">${escapeHtml(c.name)}</button>`,
+                ).join('')}
+              </div>
+              <div class="sets" id="sets" role="radiogroup" aria-label="Pose set">
+                ${POSE_SETS.filter((s) => !s.free)
+                  .map(
+                    (s) => `
+                  <button class="set" role="radio" data-set="${s.id}" data-cat="${s.category}" aria-checked="${s.id === state.poseSet}" ${s.category === posedSet.category ? '' : 'hidden'}>
+                    <span class="set__name">${escapeHtml(s.name)}</span>
+                    <span class="set__meta">${escapeHtml(s.description)}</span>
+                    <span class="script set__first">${escapeHtml(s.poses[0].title)}…</span>
+                  </button>`,
+                  )
+                  .join('')}
+              </div>
             </div>
-            <div class="count" id="free-count" ${state.poseSet === 'free' ? '' : 'hidden'}>
-              <span>How many photos?</span>
+            <div class="count" id="free-count" ${isFree ? '' : 'hidden'}>
+              <span>How many photos? <small>no pose prompts, just shoot</small></span>
               <div class="stepper">
                 <button class="stepper__btn" id="count-minus" aria-label="Fewer photos">−</button>
                 <output id="count-val" aria-live="polite">${state.freeCount}</output>
@@ -180,6 +191,18 @@ export function mountSetup(root, { go }) {
     if (!tab) return;
     $$('[data-cat].tab', root).forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
     $$('.set', root).forEach((s) => (s.hidden = s.dataset.cat !== tab.dataset.cat));
+  });
+
+  // With poses / No poses
+  $('#mode', root).addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mode]');
+    if (!btn) return;
+    const free = btn.dataset.mode === 'free';
+    state.poseSet = free ? 'free' : getPoseSet(state.lastSet).id;
+    $$('[data-mode]', root).forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+    $('#posed', root).hidden = free;
+    $$('[data-set]', root).forEach((c) => c.setAttribute('aria-checked', String(c.dataset.set === state.poseSet)));
+    savePrefs();
     refreshCount();
   });
 
@@ -187,10 +210,9 @@ export function mountSetup(root, { go }) {
   $('#sets', root).addEventListener('click', (e) => {
     const card = e.target.closest('[data-set]');
     if (!card) return;
-    state.poseSet = card.dataset.set;
+    state.poseSet = state.lastSet = card.dataset.set;
     $$('[data-set]', root).forEach((c) => c.setAttribute('aria-checked', c === card));
     savePrefs();
-    refreshCount();
   });
 
   // Free Shoot: pick how many photos
@@ -199,8 +221,7 @@ export function mountSetup(root, { go }) {
   const minusBtn = $('#count-minus', root);
   const plusBtn = $('#count-plus', root);
   function refreshCount() {
-    const freeCard = $('[data-set="free"]', root);
-    countBox.hidden = state.poseSet !== 'free' || freeCard.hidden;
+    countBox.hidden = state.poseSet !== 'free';
     countVal.textContent = state.freeCount;
     minusBtn.disabled = state.freeCount <= FREE_MIN;
     plusBtn.disabled = state.freeCount >= FREE_MAX;

@@ -16,7 +16,7 @@ Everything happens on your device. No sign-up, no uploads.
 - 🎶 **4 modern love song sets** (hits since 2010): First Dance, Golden Hour, Pop Romance, Love Playlist. Song titles become the pose prompts; lyrics are not used because they are copyrighted
 - 🥳 **4 friends song sets** for groups: Auld Lang Syne (traditional lyrics), Squad Goals, Dance Floor, Road Trip
 - 🎙️ **Last Christmas** set (8 poses telling the song's story) in the Love songs tab
-- 📸 **Free Shoot**: no pose prompts, pick 1–12 photos
+- 📸 **No poses** switch on the setup screen: shoot without pose prompts and pick 1–12 photos
 - 🖼️ **Show each photo** switch: every photo pops up on screen after it's taken, then a 5-second countdown to the next one
 - 🎶 **8 carol lyric sets** (traditional, public-domain carols): Jingle Bells, Deck the Halls, We Wish You a Merry Christmas, Silent Night, Twelve Days of Christmas, Up on the Housetop, Joy to the World, O Christmas Tree. Each line of the song is the title, with a pose that acts it out
 - 🎨 **17 filters**: Classic B&W, Vintage, Candy Cane, Frosty, Warm Glow, Film Noir, Gingerbread, Hot Cocoa, Golden Hour, Mistletoe, Polaroid, Pine Forest, Silent Night, Silver Bells, Tinsel Pop, Retro 90s, No filter

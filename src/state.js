@@ -15,6 +15,7 @@ const defaults = {
   flash: false,
   review: false, // pop each photo up after it's taken, then 5 s to the next one
   freeCount: 4, // photos in a Free Shoot
+  lastSet: 'story', // pose set to return to when switching back from "No poses"
 };
 
 function loadPrefs() {
@@ -36,11 +37,11 @@ export const state = {
 };
 
 export function savePrefs() {
-  const { poseSet, filter, border, facing, recordVideo, mirror, sound, zoom, flash, review, freeCount } = state;
+  const { poseSet, filter, border, facing, recordVideo, mirror, sound, zoom, flash, review, freeCount, lastSet } = state;
   try {
     localStorage.setItem(
       PREFS_KEY,
-      JSON.stringify({ poseSet, filter, border, facing, recordVideo, mirror, sound, zoom, flash, review, freeCount }),
+      JSON.stringify({ poseSet, filter, border, facing, recordVideo, mirror, sound, zoom, flash, review, freeCount, lastSet }),
     );
   } catch {
     /* private mode: preferences just aren't remembered */
