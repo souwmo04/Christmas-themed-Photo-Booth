@@ -14,51 +14,153 @@
 }
 
 /* ---------- Booth window (live camera frame) ---------- */
+/* A cute Christmas instant camera: candy-cane edge, snow on top, a bow, lens and heart light. */
 .window {
   width: 100%;
-  background: linear-gradient(180deg, #f4f1ec, #dcd8d2);
-  border-radius: 26px;
-  padding: 30px 14px 14px;
   position: relative;
+  margin-top: 14px; /* room for the bow */
+  padding: 38px 12px 12px;
+  border: 7px solid transparent;
+  border-radius: 32px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #fffaf6 0%, #fbe6e4 55%, #f3cfd1 100%) padding-box,
+    repeating-linear-gradient(-45deg, #d92d45 0 9px, #fff6f0 9px 18px) border-box;
   box-shadow:
-    inset 0 1px 0 #fff,
-    0 18px 40px rgba(0, 0, 0, 0.45);
+    0 2px 0 rgba(255, 255, 255, 0.35),
+    0 22px 44px rgba(0, 0, 0, 0.5),
+    0 0 40px rgba(255, 120, 140, 0.18);
 }
+
+/* Snow resting on the top edge, with round drips */
+.window__snow {
+  position: absolute;
+  z-index: 2;
+  top: -13px;
+  left: 16px;
+  right: 16px;
+  height: 30px;
+  pointer-events: none;
+  /* The shadow sits on the wrapper so the mask below doesn't cut it off */
+  filter: drop-shadow(0 2px 1.5px rgba(120, 40, 60, 0.35));
+}
+.window__snow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(180deg, #ffffff 40%, #e9f0fb);
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% 14px no-repeat,
+    radial-gradient(circle at 50% 0, #000 10px, transparent 10.5px) 0 11px / 34px 19px repeat-x,
+    radial-gradient(circle at 50% 0, #000 6px, transparent 6.5px) 17px 13px / 34px 17px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% 14px no-repeat,
+    radial-gradient(circle at 50% 0, #000 10px, transparent 10.5px) 0 11px / 34px 19px repeat-x,
+    radial-gradient(circle at 50% 0, #000 6px, transparent 6.5px) 17px 13px / 34px 17px repeat-x;
+}
+
+/* Red bow sitting on the snow */
+.window__bow {
+  position: absolute;
+  z-index: 3;
+  top: -30px;
+  left: 50%;
+  width: 66px;
+  height: auto;
+  transform: translateX(-50%) rotate(-3deg);
+  filter: drop-shadow(0 3px 3px rgba(80, 0, 15, 0.35));
+  pointer-events: none;
+}
+
+/* "say cheese" label, top-left */
+.window__label {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  font: 400 21px/1 var(--font-script);
+  color: #c2273f;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+/* Round lens, top-right */
 .window__cam {
   position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 16px;
-  height: 16px;
+  top: 13px;
+  right: 34px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: #23232a;
+  background: radial-gradient(circle at 35% 35%, #4b5a86, #1b1d2b 60%);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4px rgba(194, 39, 63, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.3);
   display: grid;
   place-items: center;
 }
 .window__cam i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #3e4a6b;
-  box-shadow: 0 0 4px #6f8fd9;
-}
-.window__cam::after {
-  content: '';
-  position: absolute;
-  left: 24px;
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #e0302f;
-  box-shadow: 0 0 6px #ff4a4a;
+  background: #fff;
+  opacity: 0.85;
+  transform: translate(-3px, -3px);
 }
+
+/* Blinking heart light next to the lens */
+.window__heart {
+  position: absolute;
+  top: 18px;
+  right: 14px;
+  width: 10px;
+  height: 10px;
+  background: #ff3b5c;
+  transform: rotate(45deg);
+  border-radius: 2px 0 2px 0;
+  box-shadow: 0 0 8px #ff4d6d;
+  animation: heart-blink 1.6s ease-in-out infinite;
+}
+.window__heart::before,
+.window__heart::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: inherit;
+}
+.window__heart::before {
+  left: -5px;
+  top: 0;
+}
+.window__heart::after {
+  left: 0;
+  top: -5px;
+}
+@keyframes heart-blink {
+  0%,
+  100% {
+    opacity: 1;
+    transform: rotate(45deg) scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: rotate(45deg) scale(0.85);
+  }
+}
+
 .window__screen {
   position: relative;
   aspect-ratio: 4 / 3;
-  border-radius: 12px;
+  border-radius: 18px;
   overflow: hidden;
   background: #0d0d10;
+  /* White mat around the picture */
+  box-shadow:
+    0 0 0 4px #fff,
+    0 0 0 5px rgba(194, 39, 63, 0.25),
+    0 6px 14px rgba(120, 20, 40, 0.25);
 }
 .window__feed {
   position: absolute;

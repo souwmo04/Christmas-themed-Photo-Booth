@@ -25,13 +25,13 @@
   position: relative;
   width: 100%;
   /* Keep title, window, pose text and buttons on one screen on laptops. */
-  max-width: max(300px, calc((100dvh - 390px) * 4 / 3 + 28px));
+  max-width: max(300px, calc((100dvh - 462px) * 4 / 3 + 38px));
 }
 .shoot__ready {
   position: absolute;
-  inset: 30px 14px 14px;
+  inset: 59px 19px 19px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 18px;
   background: rgba(13, 13, 16, 0.25);
   color: #fff;
   cursor: pointer;
@@ -122,14 +122,14 @@
 /* Review mode: the photo just taken pops up over the camera */
 .review {
   position: absolute;
-  inset: 0;
+  inset: 14px 0 0;
   z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border-radius: 18px;
+  border-radius: 32px;
   background: rgba(13, 13, 16, 0.55);
   backdrop-filter: blur(3px);
   cursor: pointer;
