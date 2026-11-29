@@ -16,6 +16,16 @@ export const CATEGORIES = [
 export const POSE_SETS = [
   // ---------------------------------------------------------------- Fun poses
   {
+    // No pose prompts; the user picks how many photos (state.freeCount).
+    id: 'free',
+    category: 'poses',
+    name: 'Free Shoot',
+    description: 'no poses · you pick how many photos',
+    footer: 'merry christmas',
+    free: true,
+    poses: [],
+  },
+  {
     id: 'story',
     category: 'poses',
     name: 'Christmas Story',
@@ -370,6 +380,25 @@ export const POSE_SETS = [
     ],
   },
 
+  {
+    id: 'lastxmas',
+    category: 'love',
+    name: 'Last Christmas',
+    description: '8 shots · two strips · Wham! 1984',
+    footer: 'last christmas',
+    // The song's lyrics are copyrighted, so the captions are our own, telling its story.
+    poses: [
+      { title: 'last christmas', instruction: 'Wham! · Hand on your heart, dramatic gaze' },
+      { title: 'heartbroken', instruction: 'Hold a broken heart: two half-hearts with your hands' },
+      { title: 'never again', instruction: 'Arms crossed, turn your back to the camera' },
+      { title: 'still looking', instruction: 'Peek back over your shoulder' },
+      { title: 'wrapped with a note', instruction: 'Hold out a pretend gift' },
+      { title: 'remember me?', instruction: 'Eyebrows up, point at yourself' },
+      { title: 'a whole year later', instruction: 'Pretend to check a watch, then shrug' },
+      { title: 'not surprised', instruction: 'Sunglasses on, too cool to care' },
+    ],
+  },
+
   // ---------------------------------------------------------------- Friends songs
   // Auld Lang Syne is traditional (public domain), so its real lyrics are used.
   // The modern sets use song titles only, like the modern love songs.
@@ -431,4 +460,14 @@ export const POSE_SETS = [
   },
 ];
 
-export const getPoseSet = (id) => POSE_SETS.find((s) => s.id === id) ?? POSE_SETS[0];
+export const getPoseSet = (id) => POSE_SETS.find((s) => s.id === id) ?? POSE_SETS[1];
+
+export const FREE_MIN = 1;
+export const FREE_MAX = 12;
+
+/** The poses to shoot: a free shoot gets `count` blank photos with no pose text. */
+export function posesFor(set, count) {
+  if (!set.free) return set.poses;
+  const n = Math.min(FREE_MAX, Math.max(FREE_MIN, count | 0 || 4));
+  return Array.from({ length: n }, (_, i) => ({ title: `photo ${i + 1}`, instruction: '' }));
+}

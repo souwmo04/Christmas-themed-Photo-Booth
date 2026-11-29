@@ -118,3 +118,48 @@
   width: 18px;
   height: 18px;
 }
+
+/* Review mode: the photo just taken pops up over the camera */
+.review {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 18px;
+  background: rgba(13, 13, 16, 0.55);
+  backdrop-filter: blur(3px);
+  cursor: pointer;
+}
+.review .label {
+  color: rgba(255, 255, 255, 0.75);
+}
+.review__card {
+  width: 72%;
+  padding: 10px 10px 34px;
+  background: #fffaf2;
+  border-radius: 4px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  transform: rotate(-3deg);
+}
+.review__card canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.review.is-in .review__card {
+  animation: review-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes review-pop {
+  from {
+    transform: scale(0.4) rotate(8deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(-3deg);
+    opacity: 1;
+  }
+}

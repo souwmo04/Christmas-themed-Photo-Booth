@@ -359,6 +359,45 @@
   }
 }
 
+/* Free Shoot photo count */
+.count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 14px;
+  background: rgba(251, 245, 236, 0.06);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stepper output {
+  min-width: 2ch;
+  text-align: center;
+  font: 600 20px var(--font-ui);
+}
+.stepper__btn {
+  appearance: none;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font: 600 22px/1 var(--font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.stepper__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 @media (min-width: 860px) {
   .setup__grid {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);

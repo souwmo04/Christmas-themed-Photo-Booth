@@ -1,6 +1,6 @@
 import { html, $, $$, escapeHtml, icons, toast } from '../utils/dom.js';
 import { state, savePrefs, resetSession } from '../state.js';
-import { POSE_SETS, CATEGORIES, getPoseSet } from '../data/poses.js';
+import { POSE_SETS, CATEGORIES, getPoseSet, FREE_MIN, FREE_MAX } from '../data/poses.js';
 import { FILTERS, applyPreview } from '../render/filters.js';
 import {
   startCamera,
@@ -58,13 +58,25 @@ export function mountSetup(root, { go }) {
                 <button class="set" role="radio" data-set="${s.id}" data-cat="${s.category}" aria-checked="${s.id === state.poseSet}" ${s.category === getPoseSet(state.poseSet).category ? '' : 'hidden'}>
                   <span class="set__name">${escapeHtml(s.name)}</span>
                   <span class="set__meta">${escapeHtml(s.description)}</span>
-                  <span class="script set__first">${escapeHtml(s.poses[0].title)}…</span>
+                  <span class="script set__first">${s.free ? 'strike any pose you like' : `${escapeHtml(s.poses[0].title)}…`}</span>
                 </button>`,
               ).join('')}
+            </div>
+            <div class="count" id="free-count" ${state.poseSet === 'free' ? '' : 'hidden'}>
+              <span>How many photos?</span>
+              <div class="stepper">
+                <button class="stepper__btn" id="count-minus" aria-label="Fewer photos">−</button>
+                <output id="count-val" aria-live="polite">${state.freeCount}</output>
+                <button class="stepper__btn" id="count-plus" aria-label="More photos">+</button>
+              </div>
             </div>
           </div>
 
           <div class="field field--toggles">
+            <label class="switch">
+              <span>Show each photo <small>it pops up, then 5 seconds to the next one</small></span>
+              <input type="checkbox" id="opt-review" ${state.review ? 'checked' : ''} />
+            </label>
             <label class="switch">
               <span>Record a video too <small>photos pop onto the clip</small></span>
               <input type="checkbox" id="opt-video" ${state.recordVideo && canRecord ? 'checked' : ''} ${canRecord ? '' : 'disabled'} />
@@ -168,6 +180,7 @@ export function mountSetup(root, { go }) {
     if (!tab) return;
     $$('[data-cat].tab', root).forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
     $$('.set', root).forEach((s) => (s.hidden = s.dataset.cat !== tab.dataset.cat));
+    refreshCount();
   });
 
   // Pose sets
@@ -177,11 +190,37 @@ export function mountSetup(root, { go }) {
     state.poseSet = card.dataset.set;
     $$('[data-set]', root).forEach((c) => c.setAttribute('aria-checked', c === card));
     savePrefs();
+    refreshCount();
   });
+
+  // Free Shoot: pick how many photos
+  const countBox = $('#free-count', root);
+  const countVal = $('#count-val', root);
+  const minusBtn = $('#count-minus', root);
+  const plusBtn = $('#count-plus', root);
+  function refreshCount() {
+    const freeCard = $('[data-set="free"]', root);
+    countBox.hidden = state.poseSet !== 'free' || freeCard.hidden;
+    countVal.textContent = state.freeCount;
+    minusBtn.disabled = state.freeCount <= FREE_MIN;
+    plusBtn.disabled = state.freeCount >= FREE_MAX;
+  }
+  const stepCount = (d) => {
+    state.freeCount = Math.min(FREE_MAX, Math.max(FREE_MIN, state.freeCount + d));
+    savePrefs();
+    refreshCount();
+  };
+  minusBtn.addEventListener('click', () => stepCount(-1));
+  plusBtn.addEventListener('click', () => stepCount(1));
+  refreshCount();
 
   // Toggles
   $('#opt-video', root).addEventListener('change', (e) => {
     state.recordVideo = e.target.checked;
+    savePrefs();
+  });
+  $('#opt-review', root).addEventListener('change', (e) => {
+    state.review = e.target.checked;
     savePrefs();
   });
   $('#opt-mirror', root).addEventListener('change', (e) => {

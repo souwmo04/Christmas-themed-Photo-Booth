@@ -1,6 +1,6 @@
 import { html, $, wait, icons } from '../utils/dom.js';
 import { state, savePrefs } from '../state.js';
-import { getPoseSet } from '../data/poses.js';
+import { getPoseSet, posesFor } from '../data/poses.js';
 import { applyPreview, drawFiltered } from '../render/filters.js';
 import {
   getStream,
@@ -18,10 +18,16 @@ import { withFlash, flashKind, renderFlashButton, turnFlashOff } from '../ui/fla
 
 const READ_TIME = 1700; // ms to read the pose before the countdown
 const AFTER_SHOT = 1000; // ms to look at the result before the next pose
+const REVIEW_TIME = 2200; // ms the photo pops up for (review mode); tap to close sooner
+const REVIEW_COUNT = 5; // seconds of countdown to the next photo after a review
 
 export function mountShoot(root, { go }) {
   const set = getPoseSet(state.poseSet);
-  const total = set.poses.length;
+  const poses = posesFor(set, state.freeCount);
+  const total = poses.length;
+  const word = set.free ? 'Photo' : 'Pose';
+  // 8 or fewer thumbnails sit in one row; more wrap into two.
+  const cols = total <= 8 ? total : Math.ceil(total / 2);
   const stream = getStream();
   if (!stream) {
     go('setup');
@@ -32,7 +38,7 @@ export function mountShoot(root, { go }) {
     <section class="screen shoot">
       <header class="topbar">
         <button class="btn btn--link" id="leave">Leave</button>
-        <span class="label" id="counter">Pose 1 of ${total}</span>
+        <span class="label" id="counter">${word} 1 of ${total}</span>
         <button class="icon-btn" id="sound" aria-label="Sound"></button>
       </header>
 
@@ -44,15 +50,19 @@ export function mountShoot(root, { go }) {
           <span class="script">Ready?</span>
           <span class="label">tap to start</span>
         </button>
+        <div class="review" id="review" hidden aria-live="polite">
+          <div class="review__card"></div>
+          <span class="label">tap to close</span>
+        </div>
       </div>
 
       <div class="shoot__pose">
-        <span class="label" id="pose-num">Pose 1</span>
+        <span class="label" id="pose-num">${word} 1</span>
         <p class="shoot__instruction" id="instruction"></p>
       </div>
 
-      <div class="thumbs" id="thumbs" style="--n:${total}">
-        ${set.poses.map((_, i) => `<div class="thumb" data-i="${i}"><span>${i + 1}</span></div>`).join('')}
+      <div class="thumbs" id="thumbs" style="--n:${cols}">
+        ${poses.map((_, i) => `<div class="thumb" data-i="${i}"><span>${i + 1}</span></div>`).join('')}
       </div>
 
       <div class="shoot__controls">
@@ -73,6 +83,7 @@ export function mountShoot(root, { go }) {
   const goBtn = $('#go', root);
   const retakeBtn = $('#retake', root);
   const soundBtn = $('#sound', root);
+  const reviewEl = $('#review', root);
 
   const mirror = state.mirror && isFrontCamera();
   attachStream(video, stream, mirror);
@@ -117,14 +128,14 @@ export function mountShoot(root, { go }) {
   });
 
   function showPose(i) {
-    const pose = set.poses[i];
+    const pose = poses[i];
     titleEl.textContent = pose.title;
     titleEl.classList.remove('is-new');
     void titleEl.offsetWidth;
     titleEl.classList.add('is-new');
     instrEl.textContent = pose.instruction;
-    counterEl.textContent = `Pose ${i + 1} of ${total}`;
-    poseNumEl.textContent = `Pose ${i + 1}`;
+    counterEl.textContent = `${word} ${i + 1} of ${total}`;
+    poseNumEl.textContent = `${word} ${i + 1}`;
     root.querySelectorAll('.thumb').forEach((t, k) => t.classList.toggle('is-current', k === i));
   }
 
@@ -150,6 +161,36 @@ export function mountShoot(root, { go }) {
     slot.classList.add('is-filled');
   }
 
+  // Review mode: the photo just taken pops up over the camera for a moment.
+  let closeReview = null;
+  function showReview(shot) {
+    const big = document.createElement('canvas');
+    big.width = 640;
+    big.height = 480;
+    drawFiltered(
+      big.getContext('2d'),
+      shot,
+      { x: 0, y: 0, w: shot.width, h: shot.height },
+      { x: 0, y: 0, w: 640, h: 480 },
+      state.filter,
+    );
+    $('.review__card', reviewEl).replaceChildren(big);
+    reviewEl.hidden = false;
+    reviewEl.classList.remove('is-in');
+    void reviewEl.offsetWidth;
+    reviewEl.classList.add('is-in');
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => closeReview?.(), REVIEW_TIME);
+      closeReview = () => {
+        clearTimeout(timer);
+        closeReview = null;
+        reviewEl.hidden = true;
+        resolve();
+      };
+    });
+  }
+  reviewEl.addEventListener('click', () => closeReview?.());
+
   // Takes photo i (with the flash if it's on). Returns false if a retake/leave cancelled it meanwhile.
   async function capture(i, alive) {
     const take = () => {
@@ -171,12 +212,14 @@ export function mountShoot(root, { go }) {
   async function runFrom(start) {
     const my = ++generation;
     const alive = () => my === generation;
+    let reviewed = false; // true right after a photo popped up
     for (let i = start; i < total; i++) {
       showPose(i);
       retakeBtn.disabled = state.shots.length === 0;
-      await wait(READ_TIME);
+      // After a review the next pose is already showing, so go straight to a 5 s countdown.
+      if (!reviewed) await wait(READ_TIME);
       if (!alive()) return;
-      for (let n = 3; n >= 1; n--) {
+      for (let n = reviewed ? REVIEW_COUNT : 3; n >= 1; n--) {
         countEl.textContent = '';
         void countEl.offsetWidth;
         countEl.textContent = String(n);
@@ -187,7 +230,12 @@ export function mountShoot(root, { go }) {
       countEl.textContent = '';
       if (!(await capture(i, alive))) return;
       retakeBtn.disabled = false;
-      await wait(AFTER_SHOT);
+      if (state.review) {
+        await showReview(state.shots[i]);
+        reviewed = true;
+      } else {
+        await wait(AFTER_SHOT);
+      }
       if (!alive()) return;
     }
     finish();
@@ -229,6 +277,7 @@ export function mountShoot(root, { go }) {
   retakeBtn.addEventListener('click', () => {
     if (!state.shots.length || finished) return;
     generation++; // stop the running countdown
+    closeReview?.();
     countEl.textContent = '';
     const last = state.shots.length - 1;
     state.shots.pop();
@@ -249,6 +298,7 @@ export function mountShoot(root, { go }) {
 
   return () => {
     generation++;
+    closeReview?.();
     turnFlashOff();
     if (!finished) recorder?.cancel();
     video.srcObject = null;
