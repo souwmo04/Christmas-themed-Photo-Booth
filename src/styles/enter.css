@@ -31,9 +31,9 @@
   );
 }
 
-/* Brief soft camera flash at the peak. */
+/* Brief soft flash at the peak: warm cream fading to amber at the edges, so it blends into burgundy. */
 .enter-cover__flash {
-  background: #fff6e4;
+  background: radial-gradient(circle at var(--x) var(--y), #fff6e4 0%, #f3cf95 45%, #9a3a2e 100%);
 }
 
 /* Final cover: matches the page background exactly so the next screen appears from it. */
@@ -60,4 +60,15 @@
 .is-entering-booth,
 .is-entering-booth body {
   overflow: hidden !important;
+}
+
+/* While travelling: freeze the booth's looping lights (they would repaint the moving layer
+   every frame) and let the next screen's entrance be driven from JS, not the default fade. */
+.is-entering-booth .welcome *,
+.is-entering-booth .welcome *::before,
+.is-entering-booth .welcome *::after {
+  animation-play-state: paused !important;
+}
+.is-arriving .screen:not(.welcome) {
+  animation: none;
 }

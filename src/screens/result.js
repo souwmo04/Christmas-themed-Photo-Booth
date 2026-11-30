@@ -7,8 +7,28 @@ import { BORDERS, renderStrips, combineStrips } from '../render/strip.js';
 import { STICKERS } from '../render/stickers.js';
 import { renderOverlayVideo } from '../render/overlayVideo.js';
 import { stopCamera } from '../camera/camera.js';
-import { canvasToBlob, fileStamp, saveFiles, canShareFiles, shareAvailable } from '../utils/download.js';
-import { extensionFor } from '../utils/device.js';
+import { canvasToBlob, fileStamp, saveFiles, canShareFiles, shareAvailable, zipFiles } from '../utils/download.js';
+import { extensionFor, isIOS } from '../utils/device.js';
+
+// A short burst of confetti and stars falling over the page (transform/opacity only, removed after).
+const CONFETTI_COLORS = ['#e8c27a', '#fff0c2', '#d4243b', '#ff9aa8', '#2f7a52', '#b8f0c8', '#fbf5ec'];
+function celebrate(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  box.setAttribute('aria-hidden', 'true');
+  const n = innerWidth < 600 ? 26 : 44;
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i');
+    const star = i % 5 === 0;
+    if (star) p.textContent = '✦';
+    p.className = star ? 'confetti__star' : '';
+    p.style.cssText = `left:${Math.random() * 100}%;--c:${CONFETTI_COLORS[i % CONFETTI_COLORS.length]};--x:${(Math.random() - 0.5) * 160}px;--r:${(Math.random() - 0.5) * 900}deg;--t:${2.2 + Math.random() * 1.6}s;--d:${Math.random() * 0.6}s;--w:${6 + Math.random() * 6}px`;
+    box.append(p);
+  }
+  root.querySelector('.result')?.append(box);
+  setTimeout(() => box.remove(), 4600);
+}
 
 export function mountResult(root, { go }) {
   // Photos are taken: turn the camera light off.
@@ -32,37 +52,36 @@ export function mountResult(root, { go }) {
         <span class="topbar__spacer"></span>
       </header>
 
-      <h2 class="script result__title">${escapeHtml(set.footer)}!</h2>
+      <div class="result__hero">
+        <span class="result__eyebrow">✦ fresh from the booth ✦</span>
+        <h2 class="script result__title">${escapeHtml(set.footer)}!</h2>
+        <span class="result__meta">${shots.length} photo${shots.length > 1 ? 's' : ''} · ${escapeHtml(set.name)}</span>
+      </div>
 
       <div class="result__grid">
-        <div class="developer">
-          <div class="developer__slot" aria-hidden="true"><span class="label">photos</span></div>
-          <div class="developer__tray" id="strips" aria-label="Your photo strips"></div>
+        <div class="result__print">
+          <div class="developer">
+            <div class="developer__bulbs" aria-hidden="true">${'<i></i>'.repeat(11)}</div>
+            <div class="developer__plaque" aria-hidden="true"><span class="script">fresh prints</span></div>
+            <div class="developer__slot" aria-hidden="true"></div>
+            <div class="developer__tray" id="strips" aria-label="Your photo strips"></div>
+            <span class="developer__star developer__star--l" aria-hidden="true">✦</span>
+            <span class="developer__star developer__star--r" aria-hidden="true">✦</span>
+          </div>
         </div>
 
         <div class="result__panel">
-          <div class="actions">
-            <button class="btn btn--primary" id="dl-strip">${icons.download} Save strip${shots.length > 4 ? 's' : ''}</button>
-            <button class="btn btn--ghost" id="dl-photos">${icons.download} Single photos</button>
-            <button class="btn btn--ghost" id="share" hidden>${icons.share} Share</button>
-          </div>
-
-          <div class="card video-card" id="video-card">
-            <div class="video-card__head">
-              <span class="video-card__icon">${icons.video}</span>
-              <div>
-                <b>Video edit</b>
-                <p>${hasRaw ? 'Your photos pop onto the clip, like the viral edits.' : 'Video was off for this session. Turn on “Record a video too” before shooting.'}</p>
-              </div>
-            </div>
-            <div class="video-card__stage" id="video-stage" hidden></div>
-            <div class="progress" id="progress" hidden><i></i></div>
+          <section class="card card--save">
+            <h3 class="card__title"><span class="card__icon" aria-hidden="true">🎁</span> Save &amp; share</h3>
             <div class="actions">
-              <button class="btn btn--ghost" id="make-video" ${hasRaw ? '' : 'disabled'}>Make video</button>
-              <button class="btn btn--primary" id="dl-video" hidden>${icons.download} Save video</button>
+              <button class="btn btn--primary" id="dl-strip">${icons.download} Save strip${shots.length > 4 ? 's' : ''}</button>
+              <button class="btn btn--ghost" id="dl-photos">${icons.download} Single photos</button>
+              <button class="btn btn--ghost" id="share" hidden>${icons.share} Share</button>
             </div>
-          </div>
+          </section>
 
+          <section class="card card--edit">
+          <h3 class="card__title"><span class="card__icon" aria-hidden="true">✨</span> Make it yours</h3>
           <div class="field">
             <span class="label">Filter</span>
             ${filterGridHtml(state.filter)}
@@ -94,8 +113,25 @@ export function mountResult(root, { go }) {
             <span class="label">Caption</span>
             <input class="input" id="caption" maxlength="28" value="${escapeHtml(state.footerText)}" />
           </label>
+          </section>
 
-          <button class="btn btn--ghost" id="again">${icons.retake} Take new photos</button>
+          <div class="card video-card" id="video-card">
+            <div class="video-card__head">
+              <span class="card__icon">${icons.video}</span>
+              <div>
+                <h3 class="card__title">Video edit</h3>
+                <p>${hasRaw ? 'Your photos pop onto the clip, like the viral edits.' : 'Video was off for this session. Turn on “Record a video too” before shooting.'}</p>
+              </div>
+            </div>
+            <div class="video-card__stage" id="video-stage" hidden></div>
+            <div class="progress" id="progress" hidden><i></i></div>
+            <div class="actions">
+              <button class="btn btn--ghost" id="make-video" ${hasRaw ? '' : 'disabled'}>Make video</button>
+              <button class="btn btn--primary" id="dl-video" hidden>${icons.download} Save video</button>
+            </div>
+          </div>
+
+          <button class="btn btn--ghost result__again" id="again">${icons.retake} Take new photos</button>
         </div>
       </div>
     </section>
@@ -108,23 +144,55 @@ export function mountResult(root, { go }) {
   const dlVideoBtn = $('#dl-video', root);
 
   let strips = [];
-  let stripFiles = []; // ready-made files so the share sheet opens instantly on tap
-  let photoFiles = [];
   let videoFile = null;
   let videoFilter = null;
   let renderToken = 0;
   let videoAbort = null;
   let firstRender = true;
 
+  // Files are built ahead of time so a Save tap can download / open the share sheet instantly:
+  // Safari blocks downloads that start too long after the tap.
+  let stripsReady = null; // Promise<{ files, zip }> for the current look
+  let photosReady = null; // Promise<{ files, zip }>, single photos only depend on the filter
+  let photosFilter = null;
+
+  const many = (files, base) =>
+    files.length > 1 ? zipFiles(files).then((z) => new File([z], `${base}.zip`, { type: 'application/zip' })) : null;
+
+  async function buildStripFiles(canvases) {
+    const files = await Promise.all(
+      canvases.map(async (c, i) => {
+        const name = `christmas-photobooth_${stamp}${canvases.length > 1 ? `_strip-${i + 1}` : ''}.png`;
+        return new File([await canvasToBlob(c)], name, { type: 'image/png' });
+      }),
+    );
+    return { files, zip: await many(files, `christmas-photobooth_${stamp}_strips`) };
+  }
+
+  function preparePhotos() {
+    if (photosReady && photosFilter === state.filter) return photosReady;
+    photosFilter = state.filter;
+    photosReady = (async () => {
+      const files = [];
+      for (const [i, s] of shots.entries()) {
+        const blob = await canvasToBlob(filteredCopy(s, state.filter), 'image/jpeg', 0.92);
+        files.push(new File([blob], `christmas-photobooth_${stamp}_${i + 1}.jpg`, { type: 'image/jpeg' }));
+      }
+      return { files, zip: await many(files, `christmas-photobooth_${stamp}_photos`) };
+    })();
+    return photosReady;
+  }
+
   async function rerender() {
     const my = ++renderToken;
-    strips = await renderStrips(shots, {
+    const rendered = await renderStrips(shots, {
       filter: state.filter,
       border: state.border,
       stickers: state.stickers,
       caption: state.footerText.trim() || set.footer,
     });
     if (my !== renderToken) return;
+    strips = rendered;
 
     tray.replaceChildren(
       ...strips.map((c, i) => {
@@ -136,26 +204,16 @@ export function mountResult(root, { go }) {
       }),
     );
     tray.classList.toggle('is-developing', firstRender);
+    if (firstRender) celebrate(root);
     firstRender = false;
 
-    stripFiles = await Promise.all(
-      strips.map(async (c, i) => {
-        const name = `christmas-photobooth_${stamp}${strips.length > 1 ? `_strip-${i + 1}` : ''}.png`;
-        return new File([await canvasToBlob(c)], name, { type: 'image/png' });
-      }),
-    );
-    photoFiles = [];
+    stripsReady = buildStripFiles(strips);
+    stripsReady.then(() => my === renderToken && preparePhotos());
     markVideoStale();
   }
-
-  async function buildPhotoFiles() {
-    return Promise.all(
-      shots.map(async (s, i) => {
-        const blob = await canvasToBlob(filteredCopy(s, state.filter), 'image/jpeg', 0.92);
-        return new File([blob], `christmas-photobooth_${stamp}_${i + 1}.jpg`, { type: 'image/jpeg' });
-      }),
-    );
-  }
+  const renderDone = () => rerenderPromise;
+  let rerenderPromise = null;
+  const refresh = () => (rerenderPromise = rerender());
 
   function markVideoStale() {
     if (videoFile && videoFilter !== `${state.filter}|${state.border}|${state.footerText}|${state.stickers.join()}`) {
@@ -164,36 +222,52 @@ export function mountResult(root, { go }) {
     }
   }
 
-  async function save(files, what) {
+  // Saves once the files are ready. If they weren't ready yet the tap has expired in Safari,
+  // so ask for one more tap instead of failing silently.
+  async function save(getReady, what, { preferShare = false } = {}) {
+    const started = performance.now();
+    const { files, zip } = await getReady();
     if (!files.length) return;
-    const result = await saveFiles(files);
-    if (result === 'downloaded') toast(`${what} saved to your downloads ✨`);
+    if (performance.now() - started > 600) {
+      toast(`${what} ready ✨ Tap again to save`);
+      return;
+    }
+    const result = await saveFiles(files, { zip, preferShare });
+    if (result === 'downloaded') {
+      if (isIOS) toast(`${what} saved to Files › Downloads ✨`, 4000);
+      else toast(`${what} saved to your downloads${files.length > 1 ? ' as a .zip' : ''} ✨`, 3200);
+    } else if (result === 'shared') toast('Done ✨');
   }
 
   // ---- Downloads ----
-  $('#dl-strip', root).addEventListener('click', async () => {
-    if (!stripFiles.length) await rerender();
-    save(stripFiles, stripFiles.length > 1 ? 'Strips' : 'Strip');
-  });
-
-  $('#dl-photos', root).addEventListener('click', async () => {
-    if (!photoFiles.length) photoFiles = await buildPhotoFiles();
-    save(photoFiles, 'Photos');
-  });
+  const currentStrips = async () => {
+    // A caption still being typed: apply it now so the saved strip matches what's on screen.
+    if (typing) {
+      clearTimeout(typing);
+      typing = null;
+      refresh();
+    }
+    await renderDone();
+    return stripsReady;
+  };
+  $('#dl-strip', root).addEventListener('click', () => save(currentStrips, strips.length > 1 ? 'Strips' : 'Strip'));
+  $('#dl-photos', root).addEventListener('click', () => save(preparePhotos, 'Photos'));
 
   // Share sheet (WhatsApp, Instagram, Save to Photos on iPhone…): strips plus the video if it's made.
   const shareBtn = $('#share', root);
   shareBtn.hidden = !shareAvailable();
-  shareBtn.addEventListener('click', async () => {
-    const files = videoFile ? [...stripFiles, videoFile] : stripFiles;
-    if (!files.length) return;
-    if (!canShareFiles(files)) {
-      toast("This browser can't share files. Use Save instead.");
-      return;
-    }
-    const result = await saveFiles(files, { preferShare: true });
-    if (result === 'shared') toast('Shared ✨');
-  });
+  shareBtn.addEventListener('click', () =>
+    save(
+      async () => {
+        const { files } = await currentStrips();
+        const all = videoFile ? [...files, videoFile] : files;
+        if (!canShareFiles(all)) toast("This browser can't share files. Use Save instead.");
+        return { files: canShareFiles(all) ? all : [], zip: null };
+      },
+      'Photos',
+      { preferShare: true },
+    ),
+  );
 
   // ---- Video ----
   makeBtn.addEventListener('click', async () => {
@@ -211,7 +285,7 @@ export function mountResult(root, { go }) {
     const bar = progress.firstElementChild;
 
     try {
-      if (!strips.length) await rerender();
+      if (!strips.length) await refresh();
       const { blob, mimeType } = await renderOverlayVideo({
         raw: state.rawVideo,
         shots,
@@ -253,7 +327,7 @@ export function mountResult(root, { go }) {
     }
   });
 
-  dlVideoBtn.addEventListener('click', () => videoFile && save([videoFile], 'Video'));
+  dlVideoBtn.addEventListener('click', () => videoFile && save(async () => ({ files: [videoFile], zip: null }), 'Video'));
 
   // ---- Edits ----
   $('#filters', root).addEventListener('click', (e) => {
@@ -262,7 +336,7 @@ export function mountResult(root, { go }) {
     state.filter = card.dataset.filter;
     markFilter(root, state.filter);
     savePrefs();
-    rerender();
+    refresh();
   });
 
   $('#borders', root).addEventListener('click', (e) => {
@@ -271,7 +345,7 @@ export function mountResult(root, { go }) {
     state.border = chip.dataset.border;
     $$('[data-border]', root).forEach((c) => c.setAttribute('aria-pressed', c === chip));
     savePrefs();
-    rerender();
+    refresh();
   });
 
   // ---- Stickers ----
@@ -279,7 +353,7 @@ export function mountResult(root, { go }) {
   const clearBtn = $('#sticker-clear', root);
   const stickersChanged = () => {
     undoBtn.disabled = clearBtn.disabled = state.stickers.length === 0;
-    rerender();
+    refresh();
   };
   $('#stickers', root).addEventListener('click', (e) => {
     const btn = e.target.closest('[data-sticker]');
@@ -303,7 +377,10 @@ export function mountResult(root, { go }) {
   $('#caption', root).addEventListener('input', (e) => {
     state.footerText = e.target.value;
     clearTimeout(typing);
-    typing = setTimeout(rerender, 300);
+    typing = setTimeout(() => {
+      typing = null;
+      refresh();
+    }, 300);
   });
 
   $('#again', root).addEventListener('click', () => go('setup'));
@@ -312,7 +389,7 @@ export function mountResult(root, { go }) {
   // Filter cards preview the first photo.
   paintFilterThumbs(root, shots[0]);
 
-  rerender();
+  refresh();
 
   return () => {
     renderToken++;
