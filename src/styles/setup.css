@@ -600,3 +600,47 @@
     top: 16px;
   }
 }
+
+/* Pose style cards: pick a style, then a set from the dropdown */
+.styles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.style-card {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  min-width: 0;
+  padding: 10px 4px 9px;
+  border-radius: 14px;
+  background: rgba(251, 245, 236, 0.06);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--cream);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition:
+    transform 0.12s ease,
+    background 0.15s;
+  touch-action: manipulation;
+}
+.style-card:hover {
+  background: rgba(251, 245, 236, 0.12);
+}
+.style-card:active {
+  transform: scale(0.96);
+}
+.style-card__icon {
+  font: 26px/1 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+.style-card__name {
+  font: 600 12px/1.15 var(--font-ui);
+  text-align: center;
+}
+.style-card[aria-checked='true'] {
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px var(--gold);
+}

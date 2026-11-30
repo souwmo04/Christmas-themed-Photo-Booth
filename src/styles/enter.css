@@ -1,0 +1,63 @@
+/* "Step inside" transition: a fixed cover that lives outside #app so it survives go(). */
+
+.enter-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: auto; /* swallow taps while we travel */
+  /* --x / --y: centre of the booth doorway, set from JS */
+  --x: 50%;
+  --y: 50%;
+}
+
+.enter-cover > * {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+/* Warm light pouring out of the doorway. */
+.enter-cover__glow {
+  transform-origin: var(--x) var(--y);
+  background: radial-gradient(
+    circle at var(--x) var(--y),
+    rgba(255, 253, 248, 1) 0%,
+    rgba(255, 236, 196, 0.95) 12%,
+    rgba(232, 194, 122, 0.75) 26%,
+    rgba(232, 194, 122, 0.25) 42%,
+    rgba(232, 194, 122, 0) 60%
+  );
+}
+
+/* Brief soft camera flash at the peak. */
+.enter-cover__flash {
+  background: #fff6e4;
+}
+
+/* Final cover: matches the page background exactly so the next screen appears from it. */
+.enter-cover__veil {
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--plum-2, #4a1c31) 0%, var(--bg, #1b0d14) 60%),
+    var(--bg, #1b0d14);
+}
+
+/* Little twinkles drifting out of the doorway. */
+.enter-cover .enter-spark {
+  inset: auto;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s, 6px);
+  height: var(--s, 6px);
+  margin: calc(var(--s, 6px) / -2) 0 0 calc(var(--s, 6px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf8 0%, var(--gold, #e8c27a) 45%, rgba(232, 194, 122, 0) 70%);
+  box-shadow: 0 0 10px 2px rgba(232, 194, 122, 0.55);
+}
+
+/* While travelling, keep the page from showing scrollbars as it zooms. */
+.is-entering-booth,
+.is-entering-booth body {
+  overflow: hidden !important;
+}

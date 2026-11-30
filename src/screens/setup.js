@@ -53,18 +53,18 @@ export function mountSetup(root, { go }) {
               <button class="tab" role="tab" data-mode="free" aria-selected="${isFree}">No poses</button>
             </div>
             <div class="posed" id="posed" ${isFree ? 'hidden' : ''}>
+              <div class="styles" id="cats" role="radiogroup" aria-label="Pose style">
+                ${CATEGORIES.map(
+                  (c) => `
+                  <button class="style-card" role="radio" data-cat="${c.id}" aria-checked="${c.id === posedSet.category}">
+                    <span class="style-card__icon" aria-hidden="true">${c.icon}</span>
+                    <span class="style-card__name">${escapeHtml(c.name)}</span>
+                  </button>`,
+                ).join('')}
+              </div>
               <label class="select">
                 <span class="sr-only">Pose set</span>
-                <select id="set-select">
-                  ${CATEGORIES.map(
-                    (c) => `
-                    <optgroup label="${escapeHtml(c.name)}">
-                      ${POSE_SETS.filter((s) => s.category === c.id && !s.free)
-                        .map((s) => `<option value="${s.id}" ${s.id === posedSet.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`)
-                        .join('')}
-                    </optgroup>`,
-                  ).join('')}
-                </select>
+                <select id="set-select"></select>
               </label>
               <div class="set-preview" id="set-preview" aria-live="polite"></div>
             </div>
@@ -207,12 +207,30 @@ export function mountSetup(root, { go }) {
       <span class="set-preview__meta">${escapeHtml(s.description)}</span>
       <span class="script set-preview__first">${escapeHtml(s.poses[0].title)}…</span>`;
   };
+  // Fills the dropdown with one style's sets and picks `selected` (or the first one).
+  function fillSets(cat, selected) {
+    const sets = POSE_SETS.filter((s) => s.category === cat && !s.free);
+    setSelect.innerHTML = sets
+      .map((s) => `<option value="${s.id}">${escapeHtml(s.name)} · ${escapeHtml(s.description.split(' · ')[0])}</option>`)
+      .join('');
+    setSelect.value = sets.some((s) => s.id === selected) ? selected : sets[0].id;
+    showSetPreview();
+  }
   setSelect.addEventListener('change', () => {
     state.poseSet = state.lastSet = setSelect.value;
     savePrefs();
     showSetPreview();
   });
-  showSetPreview();
+  // Pose style: pick one, then the dropdown shows only that style's sets
+  $('#cats', root).addEventListener('click', (e) => {
+    const card = e.target.closest('[data-cat]');
+    if (!card) return;
+    $$('[data-cat]', root).forEach((c) => c.setAttribute('aria-checked', String(c === card)));
+    fillSets(card.dataset.cat, state.lastSet);
+    state.poseSet = state.lastSet = setSelect.value;
+    savePrefs();
+  });
+  fillSets(posedSet.category, posedSet.id);
 
   // Free Shoot: pick how many photos
   const countBox = $('#free-count', root);

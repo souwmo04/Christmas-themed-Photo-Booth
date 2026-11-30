@@ -1,5 +1,6 @@
 import './styles/base.css';
 import './styles/booth.css';
+import './styles/enter.css';
 import './styles/setup.css';
 import './styles/shoot.css';
 import './styles/result.css';

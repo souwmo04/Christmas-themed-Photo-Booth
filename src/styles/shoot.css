@@ -173,48 +173,70 @@
   gap: 10px;
 }
 
-/* Wide screens (laptops, desktops): camera fills the height, pose info sits beside it */
+/* Wide screens (laptops, desktops): camera in the middle sized to the screen height,
+   top bar + title on the left, pose text / thumbnails / buttons under the camera. All on one screen. */
 @media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
   .shoot {
-    max-width: 1600px;
+    max-width: none;
     display: grid;
-    grid-template-columns: auto minmax(260px, 340px);
+    grid-template-columns: minmax(200px, 1fr) auto minmax(200px, 1fr);
+    grid-template-rows: auto 1fr auto;
     grid-template-areas:
-      'top top'
-      'title title'
-      'win side';
-    justify-content: center;
-    align-items: center;
-    column-gap: 44px;
-    row-gap: 4px;
+      'top win .'
+      'title win .'
+      '. side .';
+    column-gap: 32px;
+    row-gap: 10px;
+    align-items: start;
   }
   .shoot > .topbar {
     grid-area: top;
+    margin-top: 14px;
+    gap: 12px;
   }
   .shoot__title {
     grid-area: title;
+    margin-top: 28px;
+    font-size: clamp(40px, 3.6vw, 66px);
   }
   .shoot__window {
     grid-area: win;
-    width: min(calc((100dvh - var(--shoot-chrome, 250px)) * 4 / 3 + 38px), calc(100vw - 460px));
+    width: min(calc((100dvh - 300px) * 4 / 3 + 38px), calc(100vw - 528px));
     max-width: none;
   }
   .shoot__side {
     grid-area: side;
-    align-items: stretch;
-    gap: 16px;
+    /* Never wider than the camera above it (keeps the camera centred) */
+    width: 0;
+    min-width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto;
+    grid-template-areas:
+      'pose pose'
+      'thumbs controls';
+    justify-content: center;
+    align-items: center;
+    gap: 8px 20px;
   }
-  .shoot__side .thumbs {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    max-width: none;
-  }
-  .shoot__controls {
-    flex-direction: column;
-  }
-  .shoot__controls .btn {
-    width: 100%;
+  .shoot__pose {
+    grid-area: pose;
+    min-height: 0;
   }
   .shoot__instruction {
     font-size: 18px;
+  }
+  .shoot__side .thumbs {
+    grid-area: thumbs;
+    grid-template-columns: repeat(var(--n), minmax(0, 64px));
+    justify-content: start;
+    max-width: none;
+  }
+  .shoot__controls {
+    grid-area: controls;
+    margin-top: 0;
+    flex-wrap: nowrap;
+  }
+  .shoot__controls .btn {
+    min-width: 140px;
   }
 }

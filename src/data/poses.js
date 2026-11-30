@@ -7,10 +7,10 @@
 // Don't add lyrics from modern, copyrighted songs.
 
 export const CATEGORIES = [
-  { id: 'poses', name: 'Fun poses' },
-  { id: 'carols', name: 'Carol lyrics' },
-  { id: 'love', name: 'Love songs' },
-  { id: 'friends', name: 'Friends songs' },
+  { id: 'poses', name: 'Fun poses', icon: '🎉' },
+  { id: 'carols', name: 'Carol lyrics', icon: '🎄' },
+  { id: 'love', name: 'Love songs', icon: '💕' },
+  { id: 'friends', name: 'Friends songs', icon: '🥳' },
 ];
 
 export const POSE_SETS = [
